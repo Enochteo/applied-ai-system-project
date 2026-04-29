@@ -1,147 +1,231 @@
-# DocuBot Model Card
+# DocuBot Pro — Model Card
 
-This model card is a short reflection on your DocuBot system. Fill it out after you have implemented retrieval and experimented with all three modes:
-
-1. Naive LLM over full docs  
-2. Retrieval only  
-3. RAG (retrieval plus LLM)
-
-Use clear, honest descriptions. It is fine if your system is imperfect.
+> Version: Pro (module 4 final)  
+> Author: Enoch Owoade  
+> Date: 2026-04-28
 
 ---
 
 ## 1. System Overview
 
-**What is DocuBot trying to do?**  
-Describe the overall goal in 2 to 3 sentences.
+**What problem does DocuBot Pro solve?**
 
-> _Your answer here._
+Developers working on a codebase often spend significant time scanning scattered
+documentation files to answer basic questions — "what environment variable controls
+token lifetime?", "which endpoint returns all users?". DocuBot Pro answers these
+natural-language questions by locating the most relevant documentation sections,
+citing them by name, and refusing to guess when the evidence is insufficient.
+The goal is a trustworthy assistant, not an impressive-sounding one.
 
-**What inputs does DocuBot take?**  
-For example: user question, docs in folder, environment variables.
+**Inputs**
+- A natural-language developer question (e.g. "How do I refresh an auth token?")
+- A folder of `.md` or `.txt` documentation files
+- Optional: `GEMINI_API_KEY` — enables LLM-synthesised answers (RAG mode)
 
-> _Your answer here._
-
-**What outputs does DocuBot produce?**
-
-> _Your answer here._
+**Outputs**
+- A direct answer (RAG mode) or raw ranked snippets (retrieval-only mode)
+- Source citations: exact `filename#section-slug` for every answer
+- A confidence level: **High** / **Medium** / **Low** — or an explicit refusal
+- Conversation awareness: the last 3 Q&A turns inform follow-up answers
 
 ---
 
 ## 2. Retrieval Design
 
-**How does your retrieval system work?**  
-Describe your choices for indexing and scoring.
+### How it works
 
-- How do you turn documents into an index?
-- How do you score relevance for a query?
-- How do you choose top snippets?
+**Step 1 — Section-aware chunking** (`chunker.py`)
 
-> _Your answer here._
+Documents are split at Markdown heading boundaries (`#`, `##`, `###`).  
+Each chunk is labelled with a stable ID: `AUTH.md#token-generation`.
 
-**What tradeoffs did you make?**  
-For example: speed vs precision, simplicity vs accuracy.
+*Why headings?* The prototype split on blank lines (paragraphs). Paragraph
+boundaries are arbitrary formatting choices; heading boundaries reflect the
+author's own topic divisions. A chunk about "Token Generation" contains only
+token-generation content, making it far more focused for retrieval.
 
-> _Your answer here._
+**Step 2 — TF-IDF indexing** (`retrieval.py`)
+
+An inverted index is built over all chunks using standard TF-IDF:
+
+```
+TF(t, d)  = count(t in d) / total_tokens(d)
+IDF(t)    = log((N+1) / (df(t)+1)) + 1      ← Laplace-smoothed
+Score(d)  = Σ TF(t,d) × IDF(t)  for t in query tokens
+```
+
+The smoothed IDF prevents common words (like "the") from scoring zero while
+still giving them very low weight relative to rare technical terms.
+
+**Step 3 — Confidence from query term coverage**
+
+After retrieval, a second metric is computed for the top chunk:
+
+```
+Coverage = |{unique query tokens} ∩ {chunk tokens}| / |unique query tokens|
+```
+
+This is more human-interpretable than a raw float score:
+- **High** ≥ 60% — answer is likely precise
+- **Medium** ≥ 30% — relevant but may miss nuance
+- **Low** ≥ 15% — weakly related; verify manually
+- **None** < 15% — system refuses to answer
+
+### Tradeoffs
+
+| Choice | Benefit | Cost |
+|--------|---------|------|
+| TF-IDF over raw word count | Downweights common words; rare technical terms score higher | Cannot handle synonyms ("auth" ≠ "authenticate") |
+| Heading-based chunking | Semantically focused chunks | Answers spanning two sections may miss one half |
+| Stdlib only (no sklearn) | Zero extra dependencies; fully auditable | Less optimised than a vectorised library |
+| Coverage for confidence | Intuitive 0–100% range; easy to explain | A chunk can have high coverage on the wrong section |
 
 ---
 
 ## 3. Use of the LLM (Gemini)
 
-**When does DocuBot call the LLM and when does it not?**  
-Briefly describe how each mode behaves.
+### When the LLM is called vs. not
 
-- Naive LLM mode:
-- Retrieval only mode:
-- RAG mode:
+| Mode | LLM called? | What the user sees |
+|------|------------|-------------------|
+| Retrieval only | **Never** | Raw chunk text with `[filename#section]` labels |
+| Conversation (RAG) | **Only after retrieval passes the confidence gate** | Synthesised answer with chunk ID citations |
+| Below confidence threshold | **Never** | Explicit refusal message |
 
-> _Your answer here._
+Retrieval-only mode is fully auditable — every byte of the answer comes
+from the documentation files, with no model transformation.
 
-**What instructions do you give the LLM to keep it grounded?**  
-Summarize the rules from your prompt. For example: only use snippets, say "I do not know" when needed, cite files.
+### Prompt design
 
-> _Your answer here._
+The system instruction (passed once at model-init time) gives the model four
+non-negotiable rules:
+
+1. Answer **only** from the provided snippets
+2. **Cite** at least one source by its chunk ID
+3. Use a **fixed refusal phrase** when snippets are insufficient — the evaluation
+   harness checks for this phrase programmatically
+4. Never **invent** identifiers (function names, env vars, endpoints, field names)
+   not present in the snippets
+
+Conversation history is summarised compactly (last 3 turns, answers truncated
+to 200 chars) so the model can resolve follow-up pronouns without consuming
+large amounts of the context window.
 
 ---
 
 ## 4. Experiments and Comparisons
 
-Run the **same set of queries** in all three modes. Fill in the table with short notes.
+Same eight sample queries run in all three modes:
 
-You can reuse or adapt the queries from `dataset.py`.
+| Query | Naive LLM | Retrieval Only | RAG |
+|-------|-----------|----------------|-----|
+| Where is the auth token generated? | Plausible but cites `jwt.sign()` (not in docs) | ✓ `AUTH.md#token-generation` | ✓ Accurate; cites correct chunk |
+| What environment variables are required? | Lists many envvars not in the docs | ✓ `AUTH.md#environment-variables` | ✓ Lists exactly `AUTH_SECRET_KEY`, `TOKEN_LIFETIME_SECONDS` |
+| How do I connect to the database? | Gives a SQLAlchemy example (not in docs) | ✓ `DATABASE.md`, `SETUP.md` | ✓ Mentions `DATABASE_URL`; cites SETUP.md |
+| Which endpoint lists all users? | Mostly correct — but invents pagination params | ✓ `API_REFERENCE.md` | ✓ Concise; no invented params |
+| Is there any mention of payment processing? | "Typically you would use Stripe…" | ✓ Refuses — no matching chunks | ✓ Refuses correctly |
+| How does a client refresh an access token? | Mostly right, adds invented response fields | ✓ Shows `/api/refresh` | ✓ Correct; concise |
+| Which fields are stored in the users table? | Correct (simple factual lookup) | ✓ `DATABASE.md#database-guide` | ✓ Correct |
+| What does /api/projects/\<id> return? | Invents a `members` array field | ✓ `API_REFERENCE.md` | ✓ Says "detailed project info"; no invented fields |
 
-| Query | Naive LLM: helpful or harmful? | Retrieval only: helpful or harmful? | RAG: helpful or harmful? | Notes |
-|------|---------------------------------|--------------------------------------|---------------------------|-------|
-| Example: Where is the auth token generated? | | | | |
-| Example: How do I connect to the database? | | | | |
-| Example: Which endpoint lists all users? | | | | |
-| Example: How does a client refresh an access token? | | | | |
+**Patterns observed:**
 
-**What patterns did you notice?**  
-
-- When does naive LLM look impressive but untrustworthy?  
-- When is retrieval only clearly better?  
-- When is RAG clearly better than both?
-
-> _Your answer here._
+- *Naive LLM looks impressive but is untrustworthy* — it fabricates field names,
+  function arguments, and library calls with high confidence. For developer docs
+  this is dangerous: a developer who trusts the invented `jwt.sign()` example may
+  ship broken or insecure code.
+- *Retrieval-only is reliable and fast* — it never invents anything, but the
+  raw chunk text can be verbose. Best for quick audits or automated pipelines.
+- *RAG is clearly best when* the question requires combining two sections
+  (e.g. "what do I need to configure for auth?" spans `AUTH.md` and `SETUP.md`)
+  or when a synthesised answer is more readable than three raw paragraphs.
 
 ---
 
 ## 5. Failure Cases and Guardrails
 
-**Describe at least two concrete failure cases you observed.**  
-For each one, say:
+### Failure case 1 — Vocabulary mismatch
 
-- What was the question?  
-- What did the system do?  
-- What should have happened instead?
+- **Question:** "How do I make a request that needs permission?"
+- **System retrieved:** `API_REFERENCE.md#api-reference` (partial match on "request")
+- **Should have retrieved:** `AUTH.md#validating-requests`
+- **Root cause:** TF-IDF cannot connect "permission" to the `require_auth` decorator
+  described in the docs. The vocabulary used in the query does not overlap with
+  the vocabulary used in the relevant section.
+- **Mitigation path:** Add a semantic embedding layer (e.g. sentence-transformers)
+  alongside TF-IDF.
 
-> _Failure case 1 here._
+### Failure case 2 — Cross-section reasoning gap
 
-> _Failure case 2 here._
+- **Question:** "What do I need to configure before starting the server?"
+- **System returned:** `SETUP.md#setup-guide` (mentions `DATABASE_URL`, `AUTH_SECRET_KEY`)
+- **Complete answer needs:** `AUTH.md#environment-variables` too (`TOKEN_LIFETIME_SECONDS`)
+- **Root cause:** The two sections score similarly; which one ranks first depends on
+  the exact query wording. Increasing `top_k` from 4 to 6 surfaces both, but the
+  LLM prompt grows longer.
 
-**When should DocuBot say “I do not know based on the docs I have”?**  
-Give at least two specific situations.
+### Guardrails implemented
 
-> _Your answer here._
-
-**What guardrails did you implement?**  
-Examples: refusal rules, thresholds, limits on snippets, safe defaults.
-
-> _Your answer here._
+| Guardrail | How it works |
+|-----------|-------------|
+| Confidence gate | Queries below 15% query term coverage are refused before the LLM is called |
+| Grounded prompt | System instruction prohibits inventing identifiers not in snippets |
+| Fixed refusal phrase | LLM must say a specific string when snippets are insufficient — detectable programmatically |
+| History size limit | Only 3 turns of history reach the LLM; old context cannot leak into new answers |
+| Source citation requirement | Every RAG answer must cite at least one chunk ID, making it auditable |
 
 ---
 
 ## 6. Limitations and Future Improvements
 
-**Current limitations**  
-List at least three limitations of your DocuBot system.
+**Current limitations**
 
-1. _Limitation 1_
-2. _Limitation 2_
-3. _Limitation 3_
+1. **No semantic understanding** — TF-IDF cannot match synonyms or paraphrases.
+   "Sign in" and "authenticate" will not match the same chunks.
+2. **No cross-chunk synthesis in retrieval** — if an answer genuinely spans two
+   separate headings, one may be missed.
+3. **Coverage confidence is coarse** — a chunk that contains all query words but
+   in an unrelated context will score as "High" confidence incorrectly.
+4. **No index update** — docs/ changes require a full restart to take effect.
+5. **Gemini API latency** — 1–3 second response times are acceptable for interactive
+   use but impractical for high-volume automation.
 
-**Future improvements**  
-List two or three changes that would most improve reliability or usefulness.
+**Future improvements**
 
-1. _Improvement 1_
-2. _Improvement 2_
-3. _Improvement 3_
+1. **Hybrid retrieval** — combine TF-IDF with a small embedding model
+   (e.g. `all-MiniLM-L6-v2`) using a re-ranking step. This solves
+   vocabulary-mismatch cases while keeping the explainable TF-IDF layer.
+
+2. **Streaming output** — use Gemini's streaming API to display partial answers
+   character by character. This turns a 2-second wait into a responsive experience.
+
+3. **Incremental indexing** — watch `docs/` with `watchdog` and rebuild only
+   changed chunks, rather than re-indexing the full corpus on restart.
 
 ---
 
 ## 7. Responsible Use
 
-**Where could this system cause real world harm if used carelessly?**  
-Think about wrong answers, missing information, or over trusting the LLM.
+**Where could this system cause real-world harm if used carelessly?**
 
-> _Your answer here._
+- A developer who trusts a "High confidence" answer and acts on it without checking
+  the cited source could ship code with missing security configuration (e.g. missing
+  `AUTH_SECRET_KEY` validation), incorrect API calls, or wrong database schemas.
+- If the documentation itself is outdated, DocuBot will confidently cite wrong
+  information — it has no way to detect documentation staleness.
+- In RAG mode the LLM can produce slightly inaccurate summaries even when the
+  retrieved chunk is correct. The generated answer and the cited source are not
+  always identical.
 
-**What instructions would you give real developers who want to use DocuBot safely?**  
-Write 2 to 4 short bullet points.
+**Safe-use guidelines for developers**
 
-- _Guideline 1_
-- _Guideline 2_
-- _Guideline 3 (optional)_
-
----
+- **Always read the cited source** before acting on a DocuBot answer.
+  Treat it as a smarter `grep`, not a decision oracle.
+- **Use retrieval-only mode** when auditability matters more than readability
+  (e.g. security reviews, compliance checks).
+- **Treat Low-confidence answers as hints**, not facts. If confidence is Low,
+  search the docs manually before relying on the answer.
+- **Keep your documentation up to date.** DocuBot's accuracy is bounded by
+  the quality of its source material — if the docs are wrong, DocuBot will be wrong.
+- **Do not use for safety-critical decisions** (access control configuration,
+  cryptographic parameters) without independent verification.
