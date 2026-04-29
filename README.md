@@ -19,6 +19,10 @@ The system runs in three stages:
 
 ---
 
+## Video Walkthrough
+
+https://www.loom.com/share/85e410b970b74ad1bf64cdf686c9ff04
+
 ## Setup
 
 ```bash
