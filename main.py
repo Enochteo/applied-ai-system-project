@@ -3,7 +3,7 @@ DocuBot Pro — interactive CLI.
 
 Modes
 -----
-1  Conversation (RAG)   Multi-turn Q&A. Answers are synthesised by Gemini
+1  Conversation (RAG)   Multi-turn Q&A. Answers are synthesised by OpenAI
                         from retrieved documentation sections, with full
                         source citations and a confidence label.
 2  Retrieval only       Shows raw ranked chunks — no LLM involved.
@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from docubot import DocuBot
-from llm_client import GeminiClient
+from llm_client import OpenAIClient
 from evaluation import evaluate_retrieval, print_eval_results
 
 
@@ -61,7 +61,7 @@ def _hr(char: str = "─", width: int = 56) -> str:
 
 def _try_llm_client():
     try:
-        client = GeminiClient()
+        client = OpenAIClient()
         return client, True
     except RuntimeError as exc:
         print(f"{_YELLOW}Warning:{_RESET} LLM features disabled — {exc}\n")
@@ -95,7 +95,7 @@ def _print_response(resp, show_sources: bool = True) -> None:
 
 def _run_conversation(bot, has_llm: bool) -> None:
     if not has_llm:
-        print(f"\n{_RED}RAG mode requires GEMINI_API_KEY.{_RESET}\n")
+        print(f"\n{_RED}RAG mode requires OPENAI_API_KEY.{_RESET}\n")
         return
 
     print(f"\n{_BOLD}Conversation mode{_RESET} — ask anything about the docs.")
