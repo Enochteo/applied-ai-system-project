@@ -1,0 +1,22 @@
+Docubot
+GitHub Repo: https://github.com/Enochteo/applied-ai-system-project.git
+
+
+What This Project Says About Me as an AI Engineer
+====================================================
+
+This project shows I prioritize trustworthiness over impressiveness. Every major
+decision, the confidence gate, the refusal phrase, the retrieval-only mode, came
+from asking "what happens when this is wrong?" before writing any code. I'd rather
+build a system that admits it doesn't know than one that confidently makes things up.
+
+It also shows I don't trust my own judgment without numbers to back it up. Building
+the evaluation harness alongside the feature, not after, forced a concrete definition
+of "correct." When 71/71 tests passed but Precision@k was still 51%, that gap told me
+something no manual testing would have caught. That's the kind of failure an AI
+engineer has to specifically go looking for.
+
+What I'm still developing is knowing when to stop adding guardrails and start shipping.
+The infrastructure here, logging, gates, citations, 71 tests — is substantial for a
+four-document demo. Some of it is necessary; some is over-engineering. Learning to tell
+the difference is the next skill I want to build.

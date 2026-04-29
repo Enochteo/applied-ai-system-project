@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="640" viewBox="0 0 820 640"
+     font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="dep" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#555"/>
+    </marker>
+    <marker id="dep-b" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#2471a3"/>
+    </marker>
+    <marker id="dep-g" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#1a9245"/>
+    </marker>
+    <marker id="dep-o" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#d35400"/>
+    </marker>
+  </defs>
+
+  <!-- ── Background ── -->
+  <rect width="820" height="640" fill="#ffffff"/>
+
+  <!-- ── Title bar ── -->
+  <rect x="0" y="0" width="820" height="52" fill="#1a1a2e"/>
+  <text x="410" y="33" text-anchor="middle" fill="white"
+        font-size="17" font-weight="700" letter-spacing="0.5">
+    DocuBot Pro — Module Architecture
+  </text>
+
+  <!-- ================================================================
+       ROW 0 — CLI ENTRY POINT (top centre)
+  ================================================================ -->
+  <rect x="302" y="68" width="216" height="62" rx="6" fill="#2471a3"/>
+  <text x="410" y="95" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">main.py</text>
+  <text x="410" y="114" text-anchor="middle" fill="white"
+        font-size="11">CLI entry point</text>
+
+  <!-- main → docubot (down) -->
+  <line x1="410" y1="130" x2="410" y2="165" stroke="#555"
+        stroke-width="2" marker-end="url(#dep)"/>
+
+  <!-- ================================================================
+       ROW 1 — DOCUBOT CORE (centre)
+  ================================================================ -->
+  <rect x="290" y="165" width="240" height="76" rx="6" fill="#e8a838"/>
+  <text x="410" y="197" text-anchor="middle" fill="white"
+        font-size="15" font-weight="700">DocuBot Core</text>
+  <text x="410" y="217" text-anchor="middle" fill="white"
+        font-size="11">docubot.py</text>
+  <text x="410" y="233" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Confidence gate · conversation history</text>
+
+  <!-- ================================================================
+       ROW 2 — FOUR DEPENDENCIES of docubot.py
+       chunker(left), retrieval(centre-left),
+       llm_client(centre-right), logger(right)
+  ================================================================ -->
+
+  <!-- docubot → chunker (down-left) -->
+  <line x1="356" y1="241" x2="192" y2="300" stroke="#555"
+        stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#dep)"/>
+
+  <!-- docubot → retrieval (down) -->
+  <line x1="390" y1="241" x2="330" y2="300" stroke="#555"
+        stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#dep)"/>
+
+  <!-- docubot → llm_client (down) -->
+  <line x1="430" y1="241" x2="496" y2="300" stroke="#555"
+        stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#dep)"/>
+
+  <!-- docubot → logger (down-right) -->
+  <line x1="465" y1="241" x2="644" y2="300" stroke="#555"
+        stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#dep)"/>
+
+  <!-- ── chunker.py ── -->
+  <rect x="92" y="300" width="200" height="90" rx="6" fill="#1a9245"/>
+  <text x="192" y="333" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">chunker.py</text>
+  <text x="192" y="352" text-anchor="middle" fill="white"
+        font-size="11">Section-aware chunking</text>
+  <text x="192" y="369" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Splits docs at # headings</text>
+  <text x="192" y="383" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Produces stable chunk IDs</text>
+
+  <!-- ── retrieval.py ── -->
+  <rect x="232" y="300" width="196" height="90" rx="6" fill="#1a9245"/>
+  <text x="330" y="333" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">retrieval.py</text>
+  <text x="330" y="352" text-anchor="middle" fill="white"
+        font-size="11">TF-IDF Index</text>
+  <text x="330" y="369" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Inverted index · scoring</text>
+  <text x="330" y="383" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Query coverage metric</text>
+
+  <!-- ── llm_client.py ── -->
+  <rect x="398" y="300" width="196" height="90" rx="6" fill="#7d3c98"/>
+  <text x="496" y="333" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">llm_client.py</text>
+  <text x="496" y="352" text-anchor="middle" fill="white"
+        font-size="11">Gemini wrapper</text>
+  <text x="496" y="369" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Grounding prompt</text>
+  <text x="496" y="383" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Error handling + fallback</text>
+
+  <!-- ── logger.py ── -->
+  <rect x="564" y="300" width="162" height="90" rx="6" fill="#717d7e"/>
+  <text x="645" y="333" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">logger.py</text>
+  <text x="645" y="352" text-anchor="middle" fill="white"
+        font-size="11">Audit trail</text>
+  <text x="645" y="369" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">File handler → docubot.log</text>
+  <text x="645" y="383" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Console → WARNING+</text>
+
+  <!-- ================================================================
+       ROW 3 — DATASET + EVALUATION (below, left-centre)
+  ================================================================ -->
+
+  <!-- evaluation.py uses docubot → draw arrow from docubot -->
+  <!-- Also evaluation uses dataset.py -->
+
+  <!-- evaluation arrow from docubot (down from left side) -->
+  <line x1="300" y1="241" x2="160" y2="490" stroke="#d35400"
+        stroke-width="1.8" stroke-dasharray="6,3" marker-end="url(#dep-o)"/>
+
+  <!-- ── evaluation.py ── -->
+  <rect x="55" y="490" width="210" height="100" rx="6" fill="#d35400"/>
+  <text x="160" y="527" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">evaluation.py</text>
+  <text x="160" y="546" text-anchor="middle" fill="white"
+        font-size="11">Reliability testing</text>
+  <text x="160" y="563" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Hit@k · Precision@k · MRR</text>
+  <text x="160" y="579" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Logs results to docubot.log</text>
+
+  <!-- evaluation → dataset (right arrow) -->
+  <line x1="265" y1="540" x2="300" y2="540" stroke="#555"
+        stroke-width="2" marker-end="url(#dep)"/>
+
+  <!-- ── dataset.py ── -->
+  <rect x="300" y="490" width="190" height="100" rx="6" fill="#717d7e"/>
+  <text x="395" y="527" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">dataset.py</text>
+  <text x="395" y="546" text-anchor="middle" fill="white"
+        font-size="11">Ground-truth data</text>
+  <text x="395" y="563" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">SAMPLE_QUERIES</text>
+  <text x="395" y="579" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">FALLBACK_DOCS</text>
+
+  <!-- docubot → dataset (fallback path, dashed) -->
+  <line x1="390" y1="241" x2="390" y2="490" stroke="#555"
+        stroke-width="1.4" stroke-dasharray="4,4"/>
+  <text x="380" y="370" text-anchor="end" font-size="9"
+        fill="#888">fallback</text>
+
+  <!-- ================================================================
+       docs/ folder node (bottom-right)
+  ================================================================ -->
+  <rect x="545" y="490" width="165" height="100" rx="6" fill="#2e86c1"/>
+  <text x="627" y="527" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">docs/</text>
+  <text x="627" y="546" text-anchor="middle" fill="white"
+        font-size="11">Documentation files</text>
+  <text x="627" y="563" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">AUTH.md · API.md</text>
+  <text x="627" y="579" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">DATABASE.md · SETUP.md</text>
+
+  <!-- docs → chunker (up-left) -->
+  <line x1="575" y1="490" x2="250" y2="390" stroke="#2e86c1"
+        stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#dep-b)"/>
+
+  <!-- ================================================================
+       LEGEND
+  ================================================================ -->
+  <rect x="12" y="608" width="796" height="24" rx="4" fill="#f0f0f0"/>
+  <rect x="20"  y="614" width="12" height="10" rx="2" fill="#2471a3"/>
+  <text x="36" y="624" font-size="10" fill="#444">CLI / I/O</text>
+  <rect x="100" y="614" width="12" height="10" rx="2" fill="#e8a838"/>
+  <text x="116" y="624" font-size="10" fill="#444">Core Engine</text>
+  <rect x="206" y="614" width="12" height="10" rx="2" fill="#1a9245"/>
+  <text x="222" y="624" font-size="10" fill="#444">Retrieval</text>
+  <rect x="296" y="614" width="12" height="10" rx="2" fill="#7d3c98"/>
+  <text x="312" y="624" font-size="10" fill="#444">LLM Client</text>
+  <rect x="396" y="614" width="12" height="10" rx="2" fill="#717d7e"/>
+  <text x="412" y="624" font-size="10" fill="#444">Infra / Data</text>
+  <rect x="498" y="614" width="12" height="10" rx="2" fill="#d35400"/>
+  <text x="514" y="624" font-size="10" fill="#444">Evaluation</text>
+  <rect x="598" y="614" width="12" height="10" rx="2" fill="#2e86c1"/>
+  <text x="614" y="624" font-size="10" fill="#444">docs/ folder</text>
+  <!-- Arrow key -->
+  <line x1="698" y1="619" x2="718" y2="619" stroke="#555"
+        stroke-width="2" marker-end="url(#dep)"/>
+  <text x="722" y="624" font-size="10" fill="#444">import</text>
+  <line x1="756" y1="619" x2="776" y2="619" stroke="#888"
+        stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#dep)"/>
+  <text x="780" y="624" font-size="10" fill="#444">optional</text>
+</svg>
