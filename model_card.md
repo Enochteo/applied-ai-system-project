@@ -18,11 +18,13 @@ citing them by name, and refusing to guess when the evidence is insufficient.
 The goal is a trustworthy assistant, not an impressive-sounding one.
 
 **Inputs**
+
 - A natural-language developer question (e.g. "How do I refresh an auth token?")
 - A folder of `.md` or `.txt` documentation files
-- Optional: `GEMINI_API_KEY` — enables LLM-synthesised answers (RAG mode)
+- Optional: `OPENAI_API_KEY` — enables LLM-synthesised answers (RAG mode)
 
 **Outputs**
+
 - A direct answer (RAG mode) or raw ranked snippets (retrieval-only mode)
 - Source citations: exact `filename#section-slug` for every answer
 - A confidence level: **High** / **Medium** / **Low** — or an explicit refusal
@@ -39,7 +41,7 @@ The goal is a trustworthy assistant, not an impressive-sounding one.
 Documents are split at Markdown heading boundaries (`#`, `##`, `###`).  
 Each chunk is labelled with a stable ID: `AUTH.md#token-generation`.
 
-*Why headings?* The prototype split on blank lines (paragraphs). Paragraph
+_Why headings?_ The prototype split on blank lines (paragraphs). Paragraph
 boundaries are arbitrary formatting choices; heading boundaries reflect the
 author's own topic divisions. A chunk about "Token Generation" contains only
 token-generation content, making it far more focused for retrieval.
@@ -66,6 +68,7 @@ Coverage = |{unique query tokens} ∩ {chunk tokens}| / |unique query tokens|
 ```
 
 This is more human-interpretable than a raw float score:
+
 - **High** ≥ 60% — answer is likely precise
 - **Medium** ≥ 30% — relevant but may miss nuance
 - **Low** ≥ 15% — weakly related; verify manually
@@ -73,24 +76,24 @@ This is more human-interpretable than a raw float score:
 
 ### Tradeoffs
 
-| Choice | Benefit | Cost |
-|--------|---------|------|
-| TF-IDF over raw word count | Downweights common words; rare technical terms score higher | Cannot handle synonyms ("auth" ≠ "authenticate") |
-| Heading-based chunking | Semantically focused chunks | Answers spanning two sections may miss one half |
-| Stdlib only (no sklearn) | Zero extra dependencies; fully auditable | Less optimised than a vectorised library |
-| Coverage for confidence | Intuitive 0–100% range; easy to explain | A chunk can have high coverage on the wrong section |
+| Choice                     | Benefit                                                     | Cost                                                |
+| -------------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| TF-IDF over raw word count | Downweights common words; rare technical terms score higher | Cannot handle synonyms ("auth" ≠ "authenticate")    |
+| Heading-based chunking     | Semantically focused chunks                                 | Answers spanning two sections may miss one half     |
+| Stdlib only (no sklearn)   | Zero extra dependencies; fully auditable                    | Less optimised than a vectorised library            |
+| Coverage for confidence    | Intuitive 0–100% range; easy to explain                     | A chunk can have high coverage on the wrong section |
 
 ---
 
-## 3. Use of the LLM (Gemini)
+## 3. Use of the LLM (OpenAI)
 
 ### When the LLM is called vs. not
 
-| Mode | LLM called? | What the user sees |
-|------|------------|-------------------|
-| Retrieval only | **Never** | Raw chunk text with `[filename#section]` labels |
-| Conversation (RAG) | **Only after retrieval passes the confidence gate** | Synthesised answer with chunk ID citations |
-| Below confidence threshold | **Never** | Explicit refusal message |
+| Mode                       | LLM called?                                         | What the user sees                              |
+| -------------------------- | --------------------------------------------------- | ----------------------------------------------- |
+| Retrieval only             | **Never**                                           | Raw chunk text with `[filename#section]` labels |
+| Conversation (RAG)         | **Only after retrieval passes the confidence gate** | Synthesised answer with chunk ID citations      |
+| Below confidence threshold | **Never**                                           | Explicit refusal message                        |
 
 Retrieval-only mode is fully auditable — every byte of the answer comes
 from the documentation files, with no model transformation.
@@ -117,26 +120,26 @@ large amounts of the context window.
 
 Same eight sample queries run in all three modes:
 
-| Query | Naive LLM | Retrieval Only | RAG |
-|-------|-----------|----------------|-----|
-| Where is the auth token generated? | Plausible but cites `jwt.sign()` (not in docs) | ✓ `AUTH.md#token-generation` | ✓ Accurate; cites correct chunk |
-| What environment variables are required? | Lists many envvars not in the docs | ✓ `AUTH.md#environment-variables` | ✓ Lists exactly `AUTH_SECRET_KEY`, `TOKEN_LIFETIME_SECONDS` |
-| How do I connect to the database? | Gives a SQLAlchemy example (not in docs) | ✓ `DATABASE.md`, `SETUP.md` | ✓ Mentions `DATABASE_URL`; cites SETUP.md |
-| Which endpoint lists all users? | Mostly correct — but invents pagination params | ✓ `API_REFERENCE.md` | ✓ Concise; no invented params |
-| Is there any mention of payment processing? | "Typically you would use Stripe…" | ✓ Refuses — no matching chunks | ✓ Refuses correctly |
-| How does a client refresh an access token? | Mostly right, adds invented response fields | ✓ Shows `/api/refresh` | ✓ Correct; concise |
-| Which fields are stored in the users table? | Correct (simple factual lookup) | ✓ `DATABASE.md#database-guide` | ✓ Correct |
-| What does /api/projects/\<id> return? | Invents a `members` array field | ✓ `API_REFERENCE.md` | ✓ Says "detailed project info"; no invented fields |
+| Query                                       | Naive LLM                                      | Retrieval Only                    | RAG                                                         |
+| ------------------------------------------- | ---------------------------------------------- | --------------------------------- | ----------------------------------------------------------- |
+| Where is the auth token generated?          | Plausible but cites `jwt.sign()` (not in docs) | ✓ `AUTH.md#token-generation`      | ✓ Accurate; cites correct chunk                             |
+| What environment variables are required?    | Lists many envvars not in the docs             | ✓ `AUTH.md#environment-variables` | ✓ Lists exactly `AUTH_SECRET_KEY`, `TOKEN_LIFETIME_SECONDS` |
+| How do I connect to the database?           | Gives a SQLAlchemy example (not in docs)       | ✓ `DATABASE.md`, `SETUP.md`       | ✓ Mentions `DATABASE_URL`; cites SETUP.md                   |
+| Which endpoint lists all users?             | Mostly correct — but invents pagination params | ✓ `API_REFERENCE.md`              | ✓ Concise; no invented params                               |
+| Is there any mention of payment processing? | "Typically you would use Stripe…"              | ✓ Refuses — no matching chunks    | ✓ Refuses correctly                                         |
+| How does a client refresh an access token?  | Mostly right, adds invented response fields    | ✓ Shows `/api/refresh`            | ✓ Correct; concise                                          |
+| Which fields are stored in the users table? | Correct (simple factual lookup)                | ✓ `DATABASE.md#database-guide`    | ✓ Correct                                                   |
+| What does /api/projects/\<id> return?       | Invents a `members` array field                | ✓ `API_REFERENCE.md`              | ✓ Says "detailed project info"; no invented fields          |
 
 **Patterns observed:**
 
-- *Naive LLM looks impressive but is untrustworthy* — it fabricates field names,
+- _Naive LLM looks impressive but is untrustworthy_ — it fabricates field names,
   function arguments, and library calls with high confidence. For developer docs
   this is dangerous: a developer who trusts the invented `jwt.sign()` example may
   ship broken or insecure code.
-- *Retrieval-only is reliable and fast* — it never invents anything, but the
+- _Retrieval-only is reliable and fast_ — it never invents anything, but the
   raw chunk text can be verbose. Best for quick audits or automated pipelines.
-- *RAG is clearly best when* the question requires combining two sections
+- _RAG is clearly best when_ the question requires combining two sections
   (e.g. "what do I need to configure for auth?" spans `AUTH.md` and `SETUP.md`)
   or when a synthesised answer is more readable than three raw paragraphs.
 
@@ -166,13 +169,13 @@ Same eight sample queries run in all three modes:
 
 ### Guardrails implemented
 
-| Guardrail | How it works |
-|-----------|-------------|
-| Confidence gate | Queries below 15% query term coverage are refused before the LLM is called |
-| Grounded prompt | System instruction prohibits inventing identifiers not in snippets |
-| Fixed refusal phrase | LLM must say a specific string when snippets are insufficient — detectable programmatically |
-| History size limit | Only 3 turns of history reach the LLM; old context cannot leak into new answers |
-| Source citation requirement | Every RAG answer must cite at least one chunk ID, making it auditable |
+| Guardrail                   | How it works                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| Confidence gate             | Queries below 15% query term coverage are refused before the LLM is called                  |
+| Grounded prompt             | System instruction prohibits inventing identifiers not in snippets                          |
+| Fixed refusal phrase        | LLM must say a specific string when snippets are insufficient — detectable programmatically |
+| History size limit          | Only 3 turns of history reach the LLM; old context cannot leak into new answers             |
+| Source citation requirement | Every RAG answer must cite at least one chunk ID, making it auditable                       |
 
 ---
 
@@ -187,7 +190,7 @@ Same eight sample queries run in all three modes:
 3. **Coverage confidence is coarse** — a chunk that contains all query words but
    in an unrelated context will score as "High" confidence incorrectly.
 4. **No index update** — docs/ changes require a full restart to take effect.
-5. **Gemini API latency** — 1–3 second response times are acceptable for interactive
+5. **OpenAI API latency** — 1–3 second response times are acceptable for interactive
    use but impractical for high-volume automation.
 
 **Future improvements**
@@ -196,7 +199,7 @@ Same eight sample queries run in all three modes:
    (e.g. `all-MiniLM-L6-v2`) using a re-ranking step. This solves
    vocabulary-mismatch cases while keeping the explainable TF-IDF layer.
 
-2. **Streaming output** — use Gemini's streaming API to display partial answers
+2. **Streaming output** — use OpenAI's streaming API to display partial answers
    character by character. This turns a 2-second wait into a responsive experience.
 
 3. **Incremental indexing** — watch `docs/` with `watchdog` and rebuild only
