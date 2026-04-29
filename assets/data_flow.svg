@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="820" viewBox="0 0 820 820"
+     font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+  <defs>
+    <!-- Default grey arrow -->
+    <marker id="ah" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#555"/>
+    </marker>
+    <!-- Red arrow (refusal path) -->
+    <marker id="ah-r" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#c0392b"/>
+    </marker>
+    <!-- Green arrow (pass path) -->
+    <marker id="ah-g" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <polygon points="0 0, 9 3.5, 0 7" fill="#27ae60"/>
+    </marker>
+  </defs>
+
+  <!-- ── Canvas background ── -->
+  <rect width="820" height="820" fill="#ffffff"/>
+
+  <!-- ════════════════════════════════════════════════
+       TITLE BAR
+  ════════════════════════════════════════════════ -->
+  <rect x="0" y="0" width="820" height="52" fill="#1a1a2e"/>
+  <text x="410" y="33" text-anchor="middle" fill="white"
+        font-size="17" font-weight="700" letter-spacing="0.5">
+    DocuBot Pro — System Data Flow
+  </text>
+
+  <!-- ════════════════════════════════════════════════
+       ZONE 1 — OFFLINE INDEXING (y 62 – 200)
+  ════════════════════════════════════════════════ -->
+  <rect x="12" y="62" width="720" height="138" rx="8"
+        fill="#eaf4fb" stroke="#5dade2" stroke-width="1.5"/>
+  <text x="28" y="84" font-size="10" font-weight="700"
+        fill="#2e86c1" letter-spacing="1.5">OFFLINE INDEXING</text>
+
+  <!-- docs/ box -->
+  <rect x="35" y="94" width="135" height="90" rx="6" fill="#2e86c1"/>
+  <text x="102" y="130" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">docs/</text>
+  <text x="102" y="150" text-anchor="middle" fill="white"
+        font-size="11">.md / .txt files</text>
+  <text x="102" y="169" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">AUTH.md  API.md…</text>
+
+  <!-- arrow docs → chunker -->
+  <line x1="170" y1="139" x2="210" y2="139" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- Chunker box -->
+  <rect x="210" y="94" width="155" height="90" rx="6" fill="#1a9245"/>
+  <text x="287" y="130" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">Chunker</text>
+  <text x="287" y="149" text-anchor="middle" fill="white"
+        font-size="11">chunker.py</text>
+  <text x="287" y="167" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Splits at # headings</text>
+  <text x="287" y="182" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">→ section chunks</text>
+
+  <!-- arrow chunker → index -->
+  <line x1="365" y1="139" x2="405" y2="139" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- TF-IDF Index box -->
+  <rect x="405" y="94" width="165" height="90" rx="6" fill="#1a9245"/>
+  <text x="487" y="130" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">TF-IDF Index</text>
+  <text x="487" y="149" text-anchor="middle" fill="white"
+        font-size="11">retrieval.py</text>
+  <text x="487" y="167" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">IDF + per-chunk TF</text>
+  <text x="487" y="182" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">40 sections indexed</text>
+
+  <!-- annotation callout -->
+  <rect x="585" y="104" width="140" height="68" rx="5"
+        fill="white" stroke="#1a9245" stroke-width="1"
+        stroke-dasharray="5,3"/>
+  <text x="655" y="123" text-anchor="middle" font-size="10"
+        fill="#555" font-style="italic">AUTH.md#token-gen</text>
+  <text x="655" y="140" text-anchor="middle" font-size="10"
+        fill="#555" font-style="italic">API.md#post-apilogin</text>
+  <text x="655" y="157" text-anchor="middle" font-size="10"
+        fill="#555" font-style="italic">DATABASE.md#users…</text>
+
+
+  <!-- ════════════════════════════════════════════════
+       ZONE 2 — QUERY PIPELINE (y 210 – 580)
+  ════════════════════════════════════════════════ -->
+  <rect x="12" y="210" width="720" height="370" rx="8"
+        fill="#fffbea" stroke="#e8a838" stroke-width="1.5"/>
+  <text x="28" y="232" font-size="10" font-weight="700"
+        fill="#b7830a" letter-spacing="1.5">QUERY PIPELINE  (PER REQUEST)</text>
+
+  <!-- User box -->
+  <rect x="35" y="248" width="120" height="68" rx="6" fill="#2471a3"/>
+  <text x="95" y="280" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">User</text>
+  <text x="95" y="299" text-anchor="middle" fill="white"
+        font-size="11">CLI question</text>
+
+  <!-- arrow user → docubot -->
+  <line x1="155" y1="282" x2="192" y2="282" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- DocuBot Core box -->
+  <rect x="192" y="248" width="150" height="68" rx="6" fill="#e8a838"/>
+  <text x="267" y="279" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">DocuBot Core</text>
+  <text x="267" y="298" text-anchor="middle" fill="white"
+        font-size="11">docubot.py</text>
+
+  <!-- arrow docubot → retrieve -->
+  <line x1="342" y1="282" x2="378" y2="282" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- Retrieve box -->
+  <rect x="378" y="248" width="150" height="68" rx="6" fill="#1a9245"/>
+  <text x="453" y="277" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">Retrieve</text>
+  <text x="453" y="295" text-anchor="middle" fill="white"
+        font-size="11">top-k chunks</text>
+  <text x="453" y="312" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">score · coverage</text>
+
+  <!-- arrow retrieve → confidence gate -->
+  <line x1="453" y1="316" x2="453" y2="356" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- ── Confidence Gate diamond ──
+       centre = (453, 400), half-width = 80, half-height = 44 -->
+  <polygon points="453,356 533,400 453,444 373,400" fill="#c0392b"/>
+  <text x="453" y="394" text-anchor="middle" fill="white"
+        font-size="12" font-weight="700">Confidence</text>
+  <text x="453" y="412" text-anchor="middle" fill="white"
+        font-size="12" font-weight="700">Gate</text>
+
+  <!-- NO path (left) — red -->
+  <line x1="373" y1="400" x2="298" y2="400" stroke="#c0392b"
+        stroke-width="2.2" marker-end="url(#ah-r)"/>
+  <text x="335" y="392" text-anchor="middle" font-size="10"
+        fill="#c0392b" font-weight="700">coverage &lt; 15%</text>
+
+  <!-- Refuse box -->
+  <rect x="145" y="370" width="153" height="60" rx="6" fill="#c0392b"/>
+  <text x="221" y="397" text-anchor="middle" fill="white"
+        font-size="13" font-weight="700">Refuse</text>
+  <text x="221" y="415" text-anchor="middle" fill="white"
+        font-size="10">"I do not know…"</text>
+
+  <!-- YES path (right) — green -->
+  <line x1="533" y1="400" x2="580" y2="400" stroke="#27ae60"
+        stroke-width="2.2" marker-end="url(#ah-g)"/>
+  <text x="556" y="392" text-anchor="middle" font-size="10"
+        fill="#27ae60" font-weight="700">≥ 15%</text>
+
+  <!-- Gemini RAG box -->
+  <rect x="580" y="370" width="145" height="60" rx="6" fill="#7d3c98"/>
+  <text x="652" y="397" text-anchor="middle" fill="white"
+        font-size="13" font-weight="700">Gemini  (RAG)</text>
+  <text x="652" y="415" text-anchor="middle" fill="white"
+        font-size="11">llm_client.py</text>
+
+  <!-- Both paths merge into BotResponse -->
+  <!-- Refuse → down then right -->
+  <line x1="221" y1="430" x2="221" y2="498" stroke="#555" stroke-width="2"/>
+  <line x1="221" y1="498" x2="317" y2="498" stroke="#555" stroke-width="2"
+        marker-end="url(#ah)"/>
+  <!-- Gemini → down then left -->
+  <line x1="652" y1="430" x2="652" y2="498" stroke="#555" stroke-width="2"/>
+  <line x1="652" y1="498" x2="553" y2="498" stroke="#555" stroke-width="2"
+        marker-end="url(#ah)"/>
+
+  <!-- BotResponse box -->
+  <rect x="317" y="474" width="236" height="82" rx="6" fill="#2471a3"/>
+  <text x="435" y="507" text-anchor="middle" fill="white"
+        font-size="14" font-weight="700">BotResponse</text>
+  <text x="435" y="527" text-anchor="middle" fill="white"
+        font-size="11">answer · sources · confidence</text>
+  <text x="435" y="545" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">refused = True / False</text>
+
+  <!-- ════════════════════════════════════════════════
+       ZONE 3 — RELIABILITY TESTING & HUMAN OVERSIGHT
+       (y 600 – 780)
+  ════════════════════════════════════════════════ -->
+  <rect x="12" y="600" width="720" height="175" rx="8"
+        fill="#f4f6f7" stroke="#7f8c8d" stroke-width="1.5"/>
+  <text x="28" y="622" font-size="10" font-weight="700"
+        fill="#626567" letter-spacing="1.5">
+    RELIABILITY TESTING  &amp;  HUMAN OVERSIGHT
+  </text>
+
+  <!-- Test Queries -->
+  <rect x="35" y="635" width="135" height="82" rx="6" fill="#717d7e"/>
+  <text x="102" y="669" text-anchor="middle" fill="white"
+        font-size="13" font-weight="700">Test Queries</text>
+  <text x="102" y="687" text-anchor="middle" fill="white"
+        font-size="11">dataset.py</text>
+  <text x="102" y="704" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">8 labelled queries</text>
+
+  <!-- arrow -->
+  <line x1="170" y1="676" x2="206" y2="676" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- Evaluator -->
+  <rect x="206" y="635" width="155" height="82" rx="6" fill="#d35400"/>
+  <text x="283" y="668" text-anchor="middle" fill="white"
+        font-size="13" font-weight="700">Evaluator</text>
+  <text x="283" y="686" text-anchor="middle" fill="white"
+        font-size="11">evaluation.py</text>
+  <text x="283" y="704" text-anchor="middle" fill="white"
+        font-size="10" opacity="0.85">Hit@k · P@k · MRR</text>
+
+  <!-- arrow -->
+  <line x1="361" y1="676" x2="397" y2="676" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- Metrics -->
+  <rect x="397" y="635" width="140" height="82" rx="6" fill="#1a9245"/>
+  <text x="467" y="668" text-anchor="middle" fill="white"
+        font-size="13" font-weight="700">Metrics</text>
+  <text x="467" y="687" text-anchor="middle" fill="white"
+        font-size="11">Hit@k  100%</text>
+  <text x="467" y="705" text-anchor="middle" fill="white"
+        font-size="11">MRR  0.762</text>
+
+  <!-- arrow -->
+  <line x1="537" y1="676" x2="573" y2="676" stroke="#555"
+        stroke-width="2" marker-end="url(#ah)"/>
+
+  <!-- Human Review -->
+  <rect x="573" y="635" width="152" height="82" rx="6" fill="#1a252f"/>
+  <text x="649" y="666" text-anchor="middle" fill="white"
+        font-size="13" font-weight="700">Human Review</text>
+  <text x="649" y="685" text-anchor="middle" fill="white"
+        font-size="11">reads cited source</text>
+  <text x="649" y="703" text-anchor="middle" fill="white"
+        font-size="11">verifies answer</text>
+
+  <!-- ════════════════════════════════════════════════
+       LOGGER SIDEBAR (right edge of Zone 2)
+  ════════════════════════════════════════════════ -->
+  <rect x="748" y="210" width="40" height="370" rx="6" fill="#99a3a4"/>
+  <!-- Rotated label -->
+  <text x="768" y="397" text-anchor="middle" fill="white"
+        font-size="11" font-weight="700"
+        transform="rotate(-90 768 397)">Logger  ·  docubot.log</text>
+  <!-- dashed connector lines -->
+  <line x1="732" y1="282" x2="748" y2="282" stroke="#99a3a4"
+        stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="732" y1="400" x2="748" y2="400" stroke="#99a3a4"
+        stroke-width="1" stroke-dasharray="3,3"/>
+  <line x1="732" y1="498" x2="748" y2="498" stroke="#99a3a4"
+        stroke-width="1" stroke-dasharray="3,3"/>
+
+  <!-- ════════════════════════════════════════════════
+       LEGEND
+  ════════════════════════════════════════════════ -->
+  <rect x="12" y="790" width="720" height="22" rx="4" fill="#f0f0f0"/>
+  <rect x="20"  y="796" width="12" height="10" rx="2" fill="#2e86c1"/>
+  <text x="36" y="806" font-size="10" fill="#444">Input / Output</text>
+  <rect x="120" y="796" width="12" height="10" rx="2" fill="#1a9245"/>
+  <text x="136" y="806" font-size="10" fill="#444">Retrieval</text>
+  <rect x="210" y="796" width="12" height="10" rx="2" fill="#c0392b"/>
+  <text x="226" y="806" font-size="10" fill="#444">Guardrail / Refuse</text>
+  <rect x="340" y="796" width="12" height="10" rx="2" fill="#7d3c98"/>
+  <text x="356" y="806" font-size="10" fill="#444">LLM (Gemini)</text>
+  <rect x="450" y="796" width="12" height="10" rx="2" fill="#d35400"/>
+  <text x="466" y="806" font-size="10" fill="#444">Evaluation</text>
+  <rect x="545" y="796" width="12" height="10" rx="2" fill="#1a252f"/>
+  <text x="561" y="806" font-size="10" fill="#444">Human Review</text>
+  <rect x="645" y="796" width="12" height="10" rx="2" fill="#99a3a4"/>
+  <text x="661" y="806" font-size="10" fill="#444">Logger</text>
+</svg>
