@@ -1,10 +1,10 @@
 """
-Gemini client wrapper for DocuBot Pro.
+OpenAI client wrapper for DocuBot Pro.
 
 Prompt engineering decisions
 -----------------------------
-1. System instruction is passed once at model-init time (Gemini supports
-   system_instruction), keeping it out of the per-request token budget.
+1. System instruction is passed as a system message in the conversation,
+   keeping it available for each request while maintaining token efficiency.
 
 2. Snippets are labelled with their full chunk ID ("AUTH.md#token-generation")
    so the model can cite precisely — not just the filename.
@@ -22,7 +22,7 @@ Prompt engineering decisions
 
 Error handling
 --------------
-If the Gemini API call fails (network error, rate limit, invalid response),
+If the OpenAI API call fails (network error, rate limit, invalid response),
 the client logs the exception at ERROR level and returns the standard refusal
 phrase rather than crashing the application. The user sees a safe fallback;
 the operator sees the full traceback in docubot.log.
@@ -31,14 +31,14 @@ the operator sees the full traceback in docubot.log.
 import os
 from typing import List, Optional, Tuple
 
-import google.generativeai as genai
+from openai import OpenAI
 
 from docubot import Turn
 from logger import get_logger
 
 log = get_logger(__name__)
 
-GEMINI_MODEL_NAME = "gemini-2.5-flash"
+OPENAI_MODEL_NAME = "gpt-4o-mini"
 
 # ---------------------------------------------------------------------------
 # System instruction — applies to every request from this client instance
@@ -61,27 +61,23 @@ Your absolute rules:
 REFUSAL_PHRASE = "I do not know based on the docs I have."
 
 
-class GeminiClient:
+class OpenAIClient:
     """
-    Thin wrapper around the Gemini generative model.
+    Thin wrapper around the OpenAI generative model.
 
     All prompt construction happens here so the rest of the system
     stays model-agnostic.
     """
 
     def __init__(self) -> None:
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
             raise RuntimeError(
-                "Missing GEMINI_API_KEY. "
+                "Missing OPENAI_API_KEY. "
                 "Set it in your .env file to enable LLM-powered answers."
             )
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel(
-            GEMINI_MODEL_NAME,
-            system_instruction=_SYSTEM_INSTRUCTION,
-        )
-        log.info("GeminiClient initialised (model: %s)", GEMINI_MODEL_NAME)
+        self.client = OpenAI(api_key=api_key)
+        log.info("OpenAIClient initialised (model: %s)", OPENAI_MODEL_NAME)
 
     # ------------------------------------------------------------------
     # Phase 0 compatibility — naive generation over full docs
@@ -93,19 +89,29 @@ class GeminiClient:
         Demonstrates why ungrounded LLM answers are unreliable for precise docs.
         """
         log.info("Naive LLM call for: %s", query)
-        prompt = (
-            "Documentation (may be incomplete or truncated):\n"
-            f"{all_text[:8000]}\n\n"
-            f"Developer question: {query}\n\n"
-            "Answer based on the documentation above."
-        )
+        messages = [
+            {"role": "system", "content": _SYSTEM_INSTRUCTION},
+            {
+                "role": "user",
+                "content": (
+                    "Documentation (may be incomplete or truncated):\n"
+                    f"{all_text[:8000]}\n\n"
+                    f"Developer question: {query}\n\n"
+                    "Answer based on the documentation above."
+                ),
+            },
+        ]
         try:
-            response = self.model.generate_content(prompt)
-            text = (response.text or "").strip()
+            response = self.client.chat.completions.create(
+                model=OPENAI_MODEL_NAME,
+                messages=messages,
+                temperature=0.3,
+            )
+            text = (response.choices[0].message.content or "").strip()
             log.info("Naive LLM response received (%d chars)", len(text))
             return text
         except Exception as exc:
-            log.error("Gemini API error (naive mode) for '%s': %s", query, exc)
+            log.error("OpenAI API error (naive mode) for '%s': %s", query, exc)
             return REFUSAL_PHRASE
 
     # ------------------------------------------------------------------
@@ -173,17 +179,26 @@ class GeminiClient:
 
         chunk_ids = [cid for cid, _ in snippets]
         log.info(
-            "RAG prompt sent to Gemini | query='%s' | chunks=%s | history_turns=%d",
+            "RAG prompt sent to OpenAI | query='%s' | chunks=%s | history_turns=%d",
             query, chunk_ids, len(history) if history else 0,
         )
 
+        messages = [
+            {"role": "system", "content": _SYSTEM_INSTRUCTION},
+            {"role": "user", "content": prompt},
+        ]
+
         try:
-            response = self.model.generate_content(prompt)
-            text = (response.text or "").strip()
+            response = self.client.chat.completions.create(
+                model=OPENAI_MODEL_NAME,
+                messages=messages,
+                temperature=0.3,
+            )
+            text = (response.choices[0].message.content or "").strip()
 
             if text == REFUSAL_PHRASE:
                 log.warning(
-                    "Gemini returned grounded refusal for: %s", query
+                    "OpenAI returned grounded refusal for: %s", query
                 )
             else:
                 log.info("RAG response received (%d chars) for: %s", len(text), query)
@@ -194,7 +209,7 @@ class GeminiClient:
             # API failure — log the full error and return a safe fallback.
             # The user sees a clear message; the log has the full traceback.
             log.error(
-                "Gemini API error during RAG for '%s': %s",
+                "OpenAI API error during RAG for '%s': %s",
                 query, exc,
                 exc_info=True,   # includes traceback in the log file
             )
